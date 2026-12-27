@@ -1,4 +1,5 @@
-import {Marker, FeatureGroup, LayerGroup, LatLngBounds, TileLayer, Util} from 'leaflet';
+import {CircleMarker, Marker, FeatureGroup, LayerGroup, LatLngBounds, LeafletMap, TileLayer, Util} from 'leaflet';
+import {createContainer, removeMapContainer} from '../SpecHelper.js';
 
 describe('FeatureGroup', () => {
 	describe('#_propagateEvent', () => {
@@ -103,6 +104,35 @@ describe('FeatureGroup', () => {
 			const fg = new FeatureGroup([new Marker([1, 2]), new TileLayer(''), new LayerGroup()]);
 
 			expect(fg.getBounds()).to.eql(new LatLngBounds([1, 2], [1, 2]));
+		});
+	});
+
+	describe('#bringToBack', () => {
+		let container, map;
+
+		beforeEach(() => {
+			container = createContainer();
+			map = new LeafletMap(container).setView([0, 0], 0);
+		});
+
+		afterEach(() => {
+			removeMapContainer(map, container);
+		});
+
+		it('keeps the order of its layers', () => {
+			const other = new CircleMarker([0, 0]).addTo(map);
+			const group = new FeatureGroup([
+				new CircleMarker([0, 0]),
+				new FeatureGroup([new CircleMarker([0, 0]), new CircleMarker([0, 0])]),
+				new CircleMarker([0, 0])
+			]).addTo(map);
+			const paths = other.getElement().parentNode.children;
+			const before = [...paths];
+
+			group.bringToBack();
+
+			// the positions the paths had before: `other` was first
+			expect(Array.from(paths, path => before.indexOf(path))).to.eql([1, 2, 3, 4, 0]);
 		});
 	});
 });
